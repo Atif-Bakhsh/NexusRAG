@@ -2,6 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from sqlalchemy.exc import OperationalError
 
 from nexusrag.api.app import app
 from nexusrag.config import Settings
@@ -90,9 +92,10 @@ def test_provider_timeout_does_not_repair_or_fabricate(fake_service):
     assert "secret" not in str(result)
 
 
-def test_ambiguous_question_requests_clarification_without_llm(fake_service):
+@pytest.mark.parametrize("mode", ["vector", "graph_vector"])
+def test_ambiguous_question_requests_clarification_without_llm(fake_service, mode):
     result = fake_service[0].ask(
-        AskRequest(question="What is upstream of Checkout?", mode="graph_vector"), llm=GoodLLM()
+        AskRequest(question="What is upstream of Checkout?", mode=mode), llm=GoodLLM()
     )
     assert result["answer"]["status"] == "clarification_needed"
 
@@ -127,9 +130,45 @@ def test_evaluation_corpus_change_aborts_before_retrieval(fake_service):
     assert not records
 
 
-def test_api_paid_disabled_returns_failure_record_and_releases_lock(fake_service):
+def test_api_paid_disabled_says_so_and_releases_lock(fake_service):
     svc, records = fake_service
     svc.settings.disable_paid_api = True
+    client = TestClient(app)
+    for _ in range(2):
+        response = client.post("/ask", json={"question": "What is Checkout?"})
+        assert response.status_code == 503
+        assert "generate=false" in response.json()["detail"]
+    assert not records
+    assert client.post("/ask?generate=false", json={"question": "What is Checkout?"}).is_success
+
+
+def test_api_database_outage_is_explained_without_secrets(fake_service, monkeypatch):
+    def down():
+        raise OperationalError("SELECT 1", {}, Exception("password=hunter2"))
+
+    monkeypatch.setattr(fake_service[0].repository, "active", down)
+    client = TestClient(app, raise_server_exceptions=False)
+    for response in (
+        client.post("/ask?generate=false", json={"question": "What is Checkout?"}),
+        client.get("/documents"),
+    ):
+        assert response.status_code == 503
+        assert "Database unavailable" in response.json()["detail"]
+        assert "hunter2" not in response.text
+
+
+def test_api_generation_failure_returns_record_and_releases_lock(fake_service, monkeypatch):
+    svc, records = fake_service
+    svc.settings.disable_paid_api = False
+    svc.settings.openai_api_key = SecretStr("test-only")
+
+    class Unavailable:
+        calls = []
+
+        def generate(self, *args, **kwargs):
+            raise TimeoutError
+
+    monkeypatch.setattr("nexusrag.service.LLM", lambda settings: Unavailable())
     client = TestClient(app)
     for _ in range(2):
         response = client.post("/ask", json={"question": "What is Checkout?"})
@@ -137,6 +176,7 @@ def test_api_paid_disabled_returns_failure_record_and_releases_lock(fake_service
         query_id = response.json()["detail"]["query_id"]
         assert records[query_id]["trace"]["calls"] == []
         assert client.get(f"/queries/{query_id}").status_code == 200
+    svc.settings.disable_paid_api = True
     assert not client.get("/ready").json()["generation_configured"]
 
 

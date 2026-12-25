@@ -6,12 +6,13 @@ import httpx
 import streamlit as st
 
 API = os.getenv("API_BASE_URL", "http://127.0.0.1:58000")
+# Development questions only: trying out a test question would stop it from being unseen.
 EXAMPLES = [
     "What is Checkout responsible for?",
-    "Which data store does Cart use?",
+    "What does Quote calculate?",
     "How does Checkout reach Quote through Shipping?",
-    "What messaging path connects Checkout to Accounting?",
-    "Which direct service-call targets do Frontend and Checkout share?",
+    "Trace Frontend Proxy → Frontend → Shipping → Quote.",
+    "Show what is upstream of Checkout.",
     "Will a Kafka outage definitely fail every checkout?",
 ]
 st.set_page_config(page_title="NexusRAG", page_icon="🔎", layout="wide")
@@ -35,6 +36,13 @@ try:
         st.sidebar.warning("Corpus not ready. Run ingestion from the README.")
 except httpx.HTTPError:
     st.sidebar.warning("API unavailable. Start the local Compose stack.")
+
+
+def reason(response):
+    try:
+        return response.json()["detail"]
+    except (ValueError, KeyError, TypeError):
+        return "the API gave no explanation; inspect its logs"
 
 
 def render(result):
@@ -124,8 +132,7 @@ if view == "Ask / Compare":
                     if response.is_success:
                         results.append(response.json())
                     else:
-                        detail = response.json().get("detail", {})
-                        st.error(f"Request failed ({response.status_code}): {detail}")
+                        st.error(f"Request failed ({response.status_code}): {reason(response)}")
                 except httpx.HTTPError:
                     st.error("API request timed out or failed. Inspect local services.")
         st.session_state["results"] = results

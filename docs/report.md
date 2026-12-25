@@ -4,9 +4,14 @@
 for **11/12 answerable development questions (91.7%)**. Four clarification/unsupported questions
 have undefined evidence recall. All 32 retrieval requests completed without query errors.
 
+**This cannot separate the two modes.** Eight of the twelve questions are lookups that never
+query the graph. In the other four, the final evidence was the same set of chunks except in
+question 28, where both sets were complete. A comparison needs more multi-hop questions whose
+evidence vector search does not already find.
+
 This is a real, unpaid retrieval diagnostic using BGE embeddings, PostgreSQL and Neo4j. It is
 **not** evidence of LLM extraction quality, answer correctness, faithfulness or citation support.
-Those stages require the API key and human review. No held-out test comparison has been run.
+Those stages require the API key and human review. The test split has not been evaluated.
 
 ## Reproduce
 
@@ -94,7 +99,7 @@ are therefore concrete follow-up candidates.
 
 ## What remains unmeasured
 
-Human label agreement, semantic extraction precision/recall, the 24-question held-out comparison,
+Human label agreement, semantic extraction precision/recall, the 24-question test comparison,
 answer correctness, claim faithfulness, citation support/coverage, unnecessary abstention,
 paid-model latency/cost and generation variability. The supplied scoring workflow leaves these
 blank until reviewed. No graph-superiority claim or resume improvement percentage is justified.

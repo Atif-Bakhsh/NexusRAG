@@ -4,10 +4,11 @@
 
 [![Checks](https://github.com/Atif-Bakhsh/NexusRAG/actions/workflows/ci.yml/badge.svg)](https://github.com/Atif-Bakhsh/NexusRAG/actions/workflows/ci.yml)
 
-**Current finding:** both retrieval modes found complete labeled evidence for **11/12
-answerable development questions (91.7%)**, across **12 frozen documents**. This is a
-retrieval-only diagnostic using a **Mermaid-derived fixture graph**, with labels awaiting
-independent human review. Generated-answer quality and LLM extraction are not measured yet.
+**Status: no winner yet.** In a first check over **12 frozen documents**, both retrieval modes
+found complete labeled evidence for 11 of 12 answerable development questions. Only 4 of the
+12 questions used the graph, and the selected evidence differed on one, so this cannot show a
+difference between the modes. It used a **graph read from a Mermaid diagram** and labels that
+await independent human review. Generated answers and LLM extraction are not measured yet.
 [Raw results and limitations →](docs/report.md)
 
 Architecture questions often require following relationships across services, stores and
@@ -22,7 +23,9 @@ answer came from. It reads Astronomy Shop documentation; it does not run Astrono
 - 384-dimensional CPU BGE embeddings and a 35-assertion diagnostic graph.
 - Four bounded graph-query families, with source evidence for each relationship.
 - Structured generation, citation validation, query traces, token/cost accounting and a paid-call disable switch.
-- A 40-question evaluation set: 16 development / 24 held-out, with a human judgment workflow.
+- A 40-question evaluation set with a human judgment workflow: 16 development questions, and
+  24 test questions that have not been evaluated. Some of their phrasings were visible while
+  the planner was built, so they are not a fully unseen test.
 
 **Stack:** Python 3.12 · FastAPI · Pydantic · PostgreSQL/pgvector · Neo4j Community ·
 Sentence Transformers/BGE · OpenAI SDK · Streamlit · SQLAlchemy/Alembic · Docker Compose · pytest.
@@ -71,7 +74,7 @@ Stop with `docker compose down`; database/model volumes and artifacts remain.
 
 ## How the experiment is evaluated
 
-Both modes use the same snapshot, embedding model, generator, prompt and limits:
+Both modes use the same snapshot, embedding model, generator, prompt, clarifying questions and limits:
 up to **8 chunks / 3,000 evidence tokens**. Graph mode preserves complete path evidence
 before filling remaining slots with vector results. Graph queries have a **3-hop limit**,
 **20-path cap** and **2-second timeout**.
@@ -85,8 +88,8 @@ coverage and abstention; a valid citation pointer does not prove its claim.
 docker compose exec -T api nexusrag evaluate --split dev --allow-unreviewed
 ```
 
-The diagnostic tied; it does not demonstrate a graph advantage. The architecture diagram
-is available to both systems. Documented dependencies do not prove outage propagation.
+A graph error counts as a failure in the summary, even though the query falls back to vector
+evidence. The architecture diagram is available to both systems. Documented dependencies do not prove outage propagation.
 
 ## Documentation and remaining work
 
@@ -100,10 +103,9 @@ is available to both systems. Documented dependencies do not prove outage propag
 | [Demo](docs/DEMO.md) | Three-minute portfolio walkthrough |
 | [Completion report](PROJECT_COMPLETION_REPORT.md) | Verified checks, audit findings and remaining limitations |
 | [Project state](docs/PROJECT-STATE.md) | Current implementation, verification and next milestones |
-| [Resume](docs/RESUME.md) | Quantified, evidence-backed project bullets |
 
 Before claiming the final result: independently review the 40 labels, run and review live
-LLM extraction, freeze settings, evaluate the 24 held-out questions, complete human judgments,
+LLM extraction, freeze settings, evaluate the 24 test questions, complete human judgments,
 and record the demo. These steps have not been completed.
 
 The project is designed for local use, not direct public deployment.

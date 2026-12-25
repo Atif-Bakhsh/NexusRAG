@@ -37,8 +37,8 @@ not establish actual provider access, extraction entailment or generated-answer 
 ## Evidence and limits
 
 The retained [development diagnostic](report.md) found complete labeled evidence for **11/12
-answerable development questions in each mode (91.7%)**. This is a tie on a small development
-set using draft labels and the Mermaid fixture. It establishes neither a graph advantage nor
+answerable development questions in each mode (91.7%)**. Only four of those questions used the
+graph, so the tie does not compare the modes. It used draft labels and the Mermaid fixture. It establishes neither a graph advantage nor
 answer quality. All 40 labels still await independent human review.
 
 Verification performed for this continuation:
@@ -57,7 +57,7 @@ Verification performed for this continuation:
 | git diff --check | Passed |
 
 Two existing Starlette/AnyIO deprecation warnings remain. Local environment repair is not a
-new scientific measurement. The held-out test split is reserved for the final experiment.
+new scientific measurement. The test split is reserved for the final experiment.
 
 The stack is running locally at [Streamlit](http://127.0.0.1:58501) and
 [API docs](http://127.0.0.1:58000/docs). Live browser inspection was unavailable in this session;

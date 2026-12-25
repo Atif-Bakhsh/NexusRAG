@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -79,3 +80,26 @@ def test_ui_generation_requires_explicit_selection():
         app.button[0].click().run()
         assert not app.exception
         assert post.call_args.kwargs["params"] == {"generate": "true"}
+
+
+def test_ui_explains_an_error_page_that_is_not_json():
+    ready = httpx.Response(200, json={"status": "ready", "generation_configured": False})
+    with (
+        patch("httpx.get", return_value=ready),
+        patch("httpx.post", return_value=httpx.Response(500, text="Internal Server Error")),
+    ):
+        app = AppTest.from_file(Path("src/nexusrag/ui.py").resolve()).run()
+        app.text_area[0].set_value("What is Checkout?").run()
+        app.button[0].click().run()
+        assert not app.exception
+        assert "Request failed (500)" in app.error[0].value
+
+
+def test_ui_examples_are_not_test_questions():
+    lines = Path("evaluation/questions.jsonl").read_text().splitlines()
+    test_split = {q["question"] for q in map(json.loads, lines) if q["split"] == "test"}
+    ready = httpx.Response(200, json={"status": "ready", "generation_configured": False})
+    with patch("httpx.get", return_value=ready):
+        app = AppTest.from_file(Path("src/nexusrag/ui.py").resolve()).run()
+    assert len(app.selectbox[0].options) > 1
+    assert not test_split & {option.replace("'", "’") for option in app.selectbox[0].options}

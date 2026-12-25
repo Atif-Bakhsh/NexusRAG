@@ -1,6 +1,7 @@
 import pytest
 
 from nexusrag.evaluation.metrics import distribution, ranking_metrics
+from nexusrag.evaluation.runner import summarize
 from nexusrag.generation.llm import Budget
 
 
@@ -13,6 +14,26 @@ def test_ranked_metrics_alternative_support_and_deduplication():
     assert not ranking_metrics(["a"], relevance, supports, 3)["complete_evidence"]
     assert ranking_metrics(["c"], relevance, supports, 3)["complete_evidence"]
     assert 0 < m["ndcg"] < 1
+
+
+def test_a_graph_outage_counts_as_a_failure():
+    def record(mode, errors):
+        return {
+            "question_id": "q",
+            "repeat": 0,
+            "category": "lookup",
+            "metrics": {"final_context": {"complete_evidence": True}},
+            "result": {
+                "status": "completed",
+                "mode": mode,
+                "trace": {"errors": errors, "latency_ms": {}, "estimated_cost_usd": 0},
+            },
+        }
+
+    outage = [{"stage": "graph", "type": "ServiceUnavailable"}]
+    modes = summarize([record("vector", []), record("graph_vector", outage)])["modes"]
+    assert modes["vector"]["failures"] == 0
+    assert modes["graph_vector"]["failures"] == 1
 
 
 def test_no_answer_recall_is_undefined():

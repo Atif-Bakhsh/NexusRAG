@@ -10,12 +10,11 @@ SQLAlchemy, Alembic, Docker Compose, pytest, GitHub Actions.
   source-located chunks** with **384-dimensional BGE embeddings** and exact pgvector search.
 - Implemented **2 retrieval modes** and **4 bounded graph-query families**, preserving source
   evidence for a **35-assertion fixture graph** with **3-hop** and **20-path** limits.
-- Designed a **40-question evaluation set** with a **16/24 development/test split**; a free
-  development diagnostic found complete evidence for **11/12 answerable questions (91.7%)**
-  in both modes, identifying a tie rather than claiming a graph improvement.
+- Designed a **40-question evaluation set** with a **16/24 development/test split**, paired runs,
+  and a workflow for human scoring.
 
-Use two or three bullets to fit the available space. The third is deliberately described as
-retrieval evidence, not answer accuracy. If interview space is limited, the first two are the
+Use two or three bullets to fit the available space. Leave out the 11/12 diagnostic: only four of
+those questions used the graph, so the tie does not compare the two modes. If interview space is limited, the first two are the
 clearest implementation claims.
 
 ## Short description
@@ -44,7 +43,7 @@ Do not describe 144 repeated answer runs as 144 independent test questions. The 
 relationships are fixture assertions, not LLM-extracted assertions.
 
 Numbers should make the engineering work concrete; they do not guarantee ATS ranking.
-After the final experiment, replace the diagnostic bullet with actual held-out counts,
+After the final experiment, replace the third bullet with actual test counts,
 human-scored correctness and measured cost/latency tradeoffs—even if the graph ties or loses.
 
 ## GitHub presentation

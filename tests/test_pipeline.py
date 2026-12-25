@@ -51,10 +51,12 @@ def test_failed_ingestion_never_marks_new_version_ready(tmp_path, monkeypatch, m
     assert events == ["staged", "embedded", "closed"]
 
 
-def test_ready_ingestion_is_noop(tmp_path, monkeypatch):
+def test_ready_ingestion_only_activates_that_version(tmp_path, monkeypatch):
     manifest, _ = load_corpus(Path("corpus"))
+    activated = []
     monkeypatch.setattr(
-        "nexusrag.ingestion.pipeline.Repository", lambda s: SimpleNamespace(is_ready=lambda v: True)
+        "nexusrag.ingestion.pipeline.Repository",
+        lambda s: SimpleNamespace(is_ready=lambda v: True, mark_ready=activated.append),
     )
     monkeypatch.setattr(
         "nexusrag.ingestion.pipeline.GraphStore",
@@ -63,6 +65,8 @@ def test_ready_ingestion_is_noop(tmp_path, monkeypatch):
     monkeypatch.setattr("nexusrag.ingestion.pipeline.Embedder", lambda s: None)
     monkeypatch.setattr("nexusrag.ingestion.pipeline.prepare", lambda *args: (manifest, []))
     assert ingest(Settings(artifact_dir=tmp_path))["status"] == "already_ready"
+    # Ingesting an earlier version again is how you switch back to it.
+    assert activated == [manifest.corpus_version]
 
 
 @pytest.mark.parametrize("corruption", ["identity", "graph_source"])

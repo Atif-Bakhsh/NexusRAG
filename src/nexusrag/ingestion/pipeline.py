@@ -60,6 +60,7 @@ def ingest(settings: Settings, assertions_file: Path | None = None) -> dict:
     graph = GraphStore(settings)
     try:
         if repository.is_ready(manifest.corpus_version) and graph.ready(manifest.corpus_version):
+            repository.mark_ready(manifest.corpus_version)
             return {"corpus_version": manifest.corpus_version, "status": "already_ready"}
         repository.stage(
             manifest,

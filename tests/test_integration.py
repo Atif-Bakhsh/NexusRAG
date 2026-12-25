@@ -79,6 +79,23 @@ def test_exact_cosine_filters_and_idempotence(databases):
     assert repo.search(vectors[0], version) == []
 
 
+def test_marking_an_older_corpus_ready_makes_it_active_again(databases):
+    repo, _, version, *_ = databases
+    newer = version + "-newer"
+    manifest, _ = load_corpus(Path("corpus"))
+    manifest.corpus_version = newer
+    repo.stage(manifest, {})
+    repo.mark_ready(newer)
+    try:
+        assert repo.active().version == newer
+        repo.mark_ready(version)
+        assert repo.active().version == version
+    finally:
+        with Session(repo.engine) as session, session.begin():
+            session.execute(delete(DocumentRow).where(DocumentRow.corpus_version == newer))
+            session.execute(delete(CorpusRow).where(CorpusRow.version == newer))
+
+
 def test_graph_templates_directions_scoping_and_idempotence(databases):
     _, g, v, _, assertions, _ = databases
     g.import_assertions(v, list(Registry().entities.values()), assertions)

@@ -2,7 +2,9 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 
 from nexusrag.config import Settings
 from nexusrag.models import AskRequest
@@ -28,6 +30,17 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="NexusRAG", version="0.1.0", lifespan=lifespan)
 
 
+@app.exception_handler(SQLAlchemyError)
+def database_unavailable(request: Request, error: SQLAlchemyError):
+    # The message can hold the connection string, so it stays out of the response.
+    return JSONResponse({"detail": "Database unavailable; check that it is running"}, 503)
+
+
+def generation_configured(svc: QueryService) -> bool:
+    has_key = bool(svc.settings.openai_api_key.get_secret_value())
+    return has_key and not svc.settings.disable_paid_api
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -46,8 +59,7 @@ def ready():
             "status": "ready",
             "corpus_version": active.version,
             "graph_source": getattr(active, "configuration", {}).get("graph_source", "unknown"),
-            "generation_configured": bool(svc.settings.openai_api_key.get_secret_value())
-            and not svc.settings.disable_paid_api,
+            "generation_configured": generation_configured(svc),
         }
     except Exception:
         raise HTTPException(
@@ -80,7 +92,12 @@ def ask(request: AskRequest, generate: bool = True):
     if not query_lock.acquire(blocking=False):
         raise HTTPException(429, "One query at a time; retry after the current query finishes")
     try:
-        result = service().ask(request, generate=generate)
+        svc = service()
+        if generate and not generation_configured(svc):
+            raise HTTPException(
+                503, "Answer generation is disabled; use generate=false to search for evidence"
+            )
+        result = svc.ask(request, generate=generate)
         if result["status"] == "failed":
             raise HTTPException(502, {"query_id": result["query_id"], "message": result["error"]})
         return result

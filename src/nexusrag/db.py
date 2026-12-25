@@ -128,6 +128,8 @@ class Repository:
             if row is None:
                 raise LookupError(version)
             row.ready = True
+            # The newest ready corpus is the active one, so this also switches back to an older one.
+            row.created_at = datetime.now(UTC)
 
     def chunks(self, version: str, ids: list[str] | None = None) -> list[Chunk]:
         statement = select(ChunkRow).where(ChunkRow.corpus_version == version)

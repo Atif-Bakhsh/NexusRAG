@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -75,3 +76,30 @@ def test_planner_route_order_reverse_clarification_and_fallback():
     assert plan_question("Show upstream of Checkout", r).clarification
     assert plan_question("What does unknown do?", r).fallback_reason == "no_entity_match"
     assert plan_question("Which targets do Frontend and Checkout share?", r).template_id == "shared"
+
+
+@pytest.mark.parametrize(
+    "question, incoming",
+    [
+        ("Who depends on Cart?", True),
+        ("What does Cart depend on?", False),
+        ("Which services does Checkout depend on?", False),
+        ("Who calls Cart?", True),
+        ("Show the callers of Cart", True),
+        ("What does Cart call?", False),
+        ("Which services use PostgreSQL?", True),
+        ("Which data store does Accounting use?", False),
+    ],
+)
+def test_planner_follows_edges_in_the_direction_asked(question, incoming):
+    plan = plan_question(question, Registry())
+    assert plan.reverse is incoming
+    assert plan.template_id == "paths" if incoming else plan.template_id in {"paths", "neighbors"}
+
+
+def test_planner_still_matches_every_development_label():
+    lines = Path("evaluation/questions.jsonl").read_text().splitlines()
+    questions = [q for q in map(json.loads, lines) if q["split"] == "dev"]
+    assert len(questions) == 16
+    for q in questions:
+        assert plan_question(q["question"], Registry()).template_id == q["gold_template"], q["id"]

@@ -88,11 +88,13 @@ class QueryService:
             trace["vector_candidates"] = [
                 {"chunk_id": c.chunk_id, "score": score} for c, score in candidates
             ]
-            plan = Plan(fallback_reason="vector_mode")
+            # Both modes ask the same questions back, so a comparison only differs in retrieval.
+            planned = plan_question(request.question, self.registry)
+            plan = Plan(fallback_reason="vector_mode", clarification=planned.clarification)
             paths = []
             if request.mode == "graph_vector":
                 with timer(trace, "graph"):
-                    plan = plan_question(request.question, self.registry)
+                    plan = planned
                     if plan.template_id and not plan.clarification:
                         try:
                             if not self.graph.ready(version):

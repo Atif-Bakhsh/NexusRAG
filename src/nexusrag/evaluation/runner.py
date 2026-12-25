@@ -183,7 +183,11 @@ def summarize(records: list[dict]) -> dict:
         ]
         summary["modes"][mode] = {
             "queries": len(rows),
-            "failures": sum(r["result"]["status"] != "completed" for r in rows),
+            # A graph error falls back to vector evidence, which would look like a fair tie.
+            "failures": sum(
+                r["result"]["status"] != "completed" or bool(r["result"]["trace"]["errors"])
+                for r in rows
+            ),
             "complete_evidence": {
                 "successes": sum(metrics),
                 "n": len(metrics),
